@@ -287,3 +287,44 @@ protoc --go_out=. --go_opt=module=vektordeposu --go-grpc_out=. --go-grpc_opt=mod
 ```
 
 Değişikliğin gerekçesi README'nize yazılmalıdır.
+
+## B1 ve B3 — Dağıtım ve sorgu (Rashed)
+
+Her kayıt için mantıksal bölüm numarası id % 256'dır. Düğüm sayısı değişse
+de bu numara değişmez. CANLI üyelerin kimlik sırasındaki listesinde başlangıç
+indeksi bölüm % N'dir. İlk R farklı düğüm paralel denenir. Her başarısız
+Kaydet için sıradaki aday seçilir (deneme başına 3 saniye). Yeni üyeler
+sonraki yazmalara katılır. Eski kayıtlar taşınmaz. GET için katalogdaki
+gerçek kopyalar kullanılır. Bu seçim ardışık kimlikler için uygundur.
+Aynı kalana sahip yoğun kimlik dizileri yükü tek bölüme yığabilir.
+
+GET önce canlı kopyaları dener (kopya başına 1 saniye).
+ASK bütün canlı düğümlere aynı 2 saniyelik süre içinde gider. Düğümlerden
+en çok 100 aday alınır. Onaysız kayıtlar elenir ve her kimlik için en iyi
+skor tutulur. Çok sayıda onaysız kayıt yerel ilk 100 sonucu doldurursa
+protokol daha derin sonuçlara erişim sağlamaz.
+
+### Yerel doğrulama
+
+Proje kökünden sırasıyla `go test -v ./koordinator` ve
+`python3 scripts/rashed-test.py` çalıştırılır. İkinci komut geçici dizinde
+ayrı bir koordinatör, sahte-embedder ve 5 BellekDepo süreci başlatır.
+Sadece testin kendi beşinci düğümünü öldürür ve sonunda süreçleri kapatır.
+
+Yerel denemede R=2, kimlikler 1–10000. STATS sayıları 4023, 4024, 3985,
+3984, 3984. TOPLAM 10000. Ortalama 4000, izin verilen aralık 3200–4800.
+Bir düğüm kapatılınca 10000 GET doğru metni verdi ve 20 sabit ASK 10
+sorgusunun sıralı sonuçları değişmedi. Bunlar yerel ön testlerdir.
+Kalıcı depolama ve laboratuvar sonuçları ayrıca raporlanmalıdır.
+
+### B2 bağlantısı
+
+Geçici katalog yalnızca GECICI_KATALOG=1 ile açılır. Kalıcı sürümde
+koordinator/gecici_katalog.go yerine dagitimKataloguAc(veri) sağlayan
+uyarlayıcı bağlanmalıdır. Ayir aynı kimliğin ikinci rezervasyonunu reddeder.
+Onayla gerçek kopyaları katalog.log dosyasına ekler, fsync sonrası görünür
+kılar ve rezervasyonu bitirir. Hata halinde Iptal rezervasyonu bırakır.
+Bul ve Toplam yalnızca onaylanmış kayıtları döndürür. Kilitler katalog
+içindedir ve ağ çağrısı boyunca tutulmaz. Açılışta B2 kayıt kimliklerini
+ve düğüm kimliklerini geri yükler, shardNo ile bölüm numarası yeniden
+hesaplanır. Yerleşim kuralı değiştirilirse sürüm ve geçiş planı gerekir.

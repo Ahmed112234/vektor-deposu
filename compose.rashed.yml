@@ -1,0 +1,9 @@
+# Geçici geliştirme profili. B2 tesliminde kullanılmaz.
+services:
+  koordinator:
+    environment:
+      YERLESIM: shard
+      GECICI_KATALOG: "1"
+      EMBEDDER: sahte-embedder
+      KOPYA: "2"
+      URETICI: ""
